@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>File Cover - Editable Document</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;700&display=swap');
+
+  :root{
+    --saffron:#FF9933;
+    --white:#ffffff;
+    --green:#138808;
+    --navy:#000080;
+    --ink:#1a1a1a;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body{
+    margin:0;
+    padding:0;
+    background:#d9d9d9;
+    font-family: 'Lucida Bright','Noto Serif', Georgia, serif;
+  }
+
+  /* ---------- Toolbar (hidden when printing) ---------- */
+  #toolbar{
+    position: sticky;
+    top:0;
+    z-index: 50;
+    background: linear-gradient(to bottom, var(--saffron) 0 6px, #fff 6px 46px, var(--green) 46px 52px);
+    border-bottom: 2px solid #333;
+    padding: 10px 14px 8px 14px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    box-shadow:0 2px 6px rgba(0,0,0,.25);
+  }
+  #toolbar button, #toolbar select{
+    font-family: inherit;
+    font-size:16px;
+    padding:8px 13px;
+    border:1px solid #555;
+    border-radius:5px;
+    background:#fff;
+    cursor:pointer;
+  }
+  #toolbar button.justify-btn{
+    font-size:20px;
+    font-weight:bold;
+    padding:6px 14px;
+    line-height:1;
+  }
+  #toolbar button:hover{ background:#eee; }
+  #toolbar button.active{ background:var(--navy); color:#fff; }
+  #toolbar .grp{ display:flex; gap:4px; align-items:center; padding:0 6px; border-right:1px solid #999;}
+  #toolbar .grp:last-child{ border-right:none; }
+  #toolbar label{ font-size:12px; font-weight:bold; margin-right:4px;}
+
+  /* ---------- Page ---------- */
+  #pageWrap{
+    display:flex;
+    justify-content:center;
+    padding:30px 10px 60px 10px;
+  }
+
+  .sheet{
+    width:210mm;
+    height:148.5mm;      /* half of A4 portrait (297mm / 2) */
+    background:#fff;
+    padding: 8mm 38.1mm;  /* 1.5 inch left/right margin, small top/bottom */
+    position:relative;
+    box-shadow:0 0 12px rgba(0,0,0,.35);
+    overflow:hidden;
+  }
+
+  /* outer + inner double border like the sample */
+  .border-outer{
+    position:absolute;
+    inset:5mm;
+    border:2.2px solid var(--ink);
+    padding:3px;
+  }
+  .border-inner{
+    height:100%;
+    border:1px solid var(--ink);
+    padding:4mm 6mm;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .flag-strip{
+    height:5px;
+    width:100%;
+    background: linear-gradient(to right, var(--saffron) 33.3%, var(--white) 33.3% 66.6%, var(--green) 66.6%);
+    border-top:1px solid var(--ink);
+    border-bottom:1px solid var(--ink);
+    margin: 2mm 0 3mm 0;
+  }
+
+  .top-line{
+    text-align:center;
+    font-size:14px;
+    font-weight:bold;
+    margin:1mm 0;
+  }
+  .top-line .u{ text-decoration:underline; }
+  .top-line .saf{ color:var(--saffron); }
+  .top-line .wht{ color:#555; -webkit-text-stroke:0.4px #999; }
+  .top-line .grn{ color:var(--green); }
+  .top-line .nvy{ color:var(--navy); }
+
+  .contact-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:14.5px;
+    font-weight:bold;
+    margin:1mm 0;
+  }
+  .contact-row .left{ color:var(--saffron-dark,#cc6d00); }
+  .contact-row .right{ color:var(--green); }
+
+  .email-line{
+    text-align:center;
+    font-size:14.5px;
+    font-weight:bold;
+    margin:1mm 0;
+  }
+
+  .school-name{
+    text-align:center;
+    font-size:27px;
+    font-weight:bold;
+    color:#0f6e6e;
+    letter-spacing:1px;
+    margin:2mm 0 0 0;
+    text-shadow: 1px 1px 0 #bfe6e6;
+  }
+
+  .addr-line{
+    text-align:center;
+    font-size:26px;
+    font-weight:bold;
+    margin:1mm 0;
+    letter-spacing:2px;
+  }
+
+  .subdiv-line{
+    text-align:center;
+    font-size:26px;
+    font-weight:bold;
+    color:#e07a6b;
+    margin:1mm 0;
+    letter-spacing:1px;
+  }
+
+  .dist-line{
+    text-align:center;
+    font-size:19px;
+    font-weight:bold;
+    letter-spacing:2px;
+    margin:1mm 0;
+  }
+
+  .code-line{
+    text-align:center;
+    font-size:16px;
+    font-weight:bold;
+    margin:1mm 0 2mm 0;
+  }
+  .code-line .dise{ color:var(--navy); }
+  .code-line .ios{ color:#c0392b; }
+
+  .divider-thick{
+    border:none;
+    border-top:2.4px solid var(--ink);
+    margin:2mm 0;
+  }
+
+  .subject-box{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+  }
+  .subject-box .inner{
+    font-size:22px;
+    font-weight:bold;
+    line-height:1.5;
+    text-shadow: 1px 1px 2px rgba(0,0,0,.35);
+    text-transform:uppercase;
+  }
+
+  [contenteditable="true"]{
+    outline: none;
+    cursor:text;
+    transition: box-shadow .15s;
+  }
+  [contenteditable="true"]:hover{
+    box-shadow: 0 0 0 1px dashed #999;
+  }
+  [contenteditable="true"]:focus{
+    box-shadow: 0 0 0 2px dashed var(--navy);
+    background: rgba(255,153,51,0.05);
+  }
+
+  .hint{
+    text-align:center;
+    color:#777;
+    font-size:12px;
+    margin-top:6px;
+    font-family: Arial, sans-serif;
+  }
+
+  /* ---------- PRINT ---------- */
+  @page{
+    size: A4 portrait;
+    margin:0;
+  }
+  @media print{
+    body{ background:#fff; }
+    #toolbar, .hint{ display:none !important; }
+    #pageWrap{ padding:0; }
+    .sheet{
+      box-shadow:none;
+      width:210mm;
+      height:148.5mm;
+      margin:0 auto;
+    }
+    [contenteditable="true"]:hover,
+    [contenteditable="true"]:focus{
+      box-shadow:none;
+      background:transparent;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <div class="grp">
+    <button onclick="fmt('bold')" title="Bold"><b>B</b></button>
+    <button onclick="fmt('italic')" title="Italic"><i>I</i></button>
+    <button onclick="fmt('underline')" title="Underline"><u>U</u></button>
+  </div>
+  <div class="grp">
+    <button class="justify-btn" onclick="fmt('justifyLeft')" title="Align Left">≡⯇</button>
+    <button class="justify-btn" onclick="fmt('justifyCenter')" title="Align Center">☰</button>
+    <button class="justify-btn" onclick="fmt('justifyRight')" title="Align Right">⯈≡</button>
+    <button class="justify-btn" onclick="fmt('justifyFull')" title="Justify">▤</button>
+  </div>
+  <div class="grp">
+    <label>Font size</label>
+    <select onchange="setSize(this.value)">
+      <option value="">--</option>
+      <option value="1">Tiny</option>
+      <option value="2">Small</option>
+      <option value="3">Normal</option>
+      <option value="4">Medium</option>
+      <option value="5">Large</option>
+      <option value="6">X-Large</option>
+      <option value="7">Huge</option>
+    </select>
+  </div>
+  <div class="grp">
+    <label>Text color</label>
+    <input type="color" onchange="fmt('foreColor', this.value)" value="#000000">
+  </div>
+  <div class="grp">
+    <button onclick="window.print()">🖨️ Print / Save PDF</button>
+  </div>
+</div>
+
+<div id="pageWrap">
+  <div class="sheet">
+    <div class="border-outer">
+      <div class="border-inner">
+
+        <div class="top-line" contenteditable="true">
+          <span class="saf">🏠 INDEX NO. <span class="u">U1&ndash;083</span></span> :: <span class="grn">H.S. CODE : <span class="u">114071</span></span> :: <span class="nvy">VTC CODE : <span class="u">5006</span> 🏠</span>
+        </div>
+
+        <div class="contact-row">
+          <div class="left" contenteditable="true">📞 03243-265114 (O)</div>
+          <div class="right" contenteditable="true">📱 9933035811 / 9434654678 (H.M.)</div>
+        </div>
+
+        <div class="email-line" contenteditable="true">
+          e-mail ID: highschooltaldangrafulmati@gmail.com
+        </div>
+
+        <div class="school-name" contenteditable="true">
+          TALDANGRA FULMATI HIGH SCHOOL [H.S.]
+        </div>
+
+        <div class="addr-line" contenteditable="true">
+          P.O., BLOCK &amp; P.S. &ndash; TALDANGRA
+        </div>
+
+        <div class="subdiv-line" contenteditable="true">
+          SUB DIV_ KHATRA
+        </div>
+
+        <div class="dist-line" contenteditable="true">
+          DIST. BANKURA &nbsp; PIN &ndash; 722152
+        </div>
+
+        <div class="code-line" contenteditable="true">
+          <span class="dise">DISE CODE: 19132104401</span> &nbsp; * &nbsp; <span class="ios">IOSMS CODE: 2007277</span>
+        </div>
+
+        <hr class="divider-thick">
+
+        <div class="flag-strip"></div>
+
+        <div class="subject-box" contenteditable="true">
+          <div class="inner">
+            SUBJECT: SUBMISSION OF DECLARATION<br>
+            INVOLVEMENT / NON-INVOLVEMENT OF<br>
+            TEACHING STAFF IN PRIVATE TUITION
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="hint">Click on any text to edit it directly. Select text and use the toolbar above for Bold / Underline / Italic / Alignment / Size / Color. Use "Print / Save PDF" to export. Page is sized to half of A4 portrait (210mm × 148.5mm) with 1.5" left &amp; right margins.</div>
+
+<script>
+  function fmt(cmd, val){
+    document.execCommand(cmd, false, val || null);
+  }
+  function setSize(v){
+    if(v) document.execCommand('fontSize', false, v);
+  }
+</script>
+
+</body>
+</html>
